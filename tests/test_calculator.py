@@ -2,6 +2,7 @@
 
 import pytest
 from calculator.math_ops import add, subtract, multiply, divide, DivisionByZeroError
+from calculator.cli import CLIError, parse_arguments, execute_operation, format_output
 
 
 def test_import_calculator():
@@ -136,3 +137,114 @@ class TestDivisionByZeroError:
             divide(10, 0)
         except DivisionByZeroError as e:
             assert "Cannot divide by zero" in str(e)
+
+
+# ============================================================================
+# CLI Tests: parse_arguments, execute_operation, format_output
+# ============================================================================
+
+
+class TestParseArguments:
+    """Tests for the parse_arguments() function."""
+
+    def test_parse_arguments_valid(self):
+        """Verify: parse_arguments(['add', '2', '3']) returns ('add', 2.0, 3.0)"""
+        command, num1, num2 = parse_arguments(["add", "2", "3"])
+        assert command == "add"
+        assert num1 == 2.0
+        assert num2 == 3.0
+
+    def test_parse_missing_command(self):
+        """Verify: parse_arguments([]) raises CLIError with 'Missing required arguments'"""
+        with pytest.raises(CLIError) as exc_info:
+            parse_arguments([])
+        assert exc_info.value.message == "Missing required arguments"
+
+    def test_parse_unknown_command(self):
+        """Verify: parse_arguments(['unknown', '5', '3']) raises CLIError with 'Unknown command'"""
+        with pytest.raises(CLIError) as exc_info:
+            parse_arguments(["unknown", "5", "3"])
+        assert exc_info.value.message == "Unknown command"
+
+    def test_parse_missing_operands(self):
+        """Verify: parse_arguments(['add', '5']) raises CLIError with 'Missing required arguments'"""
+        with pytest.raises(CLIError) as exc_info:
+            parse_arguments(["add", "5"])
+        assert exc_info.value.message == "Missing required arguments"
+
+    def test_parse_invalid_first_operand(self):
+        """Verify: parse_arguments(['add', 'abc', '5']) raises CLIError with 'Invalid numeric input'"""
+        with pytest.raises(CLIError) as exc_info:
+            parse_arguments(["add", "abc", "5"])
+        assert exc_info.value.message == "Invalid numeric input"
+
+    def test_parse_invalid_second_operand(self):
+        """Verify: parse_arguments(['subtract', '5', 'a']) raises CLIError with 'Invalid numeric input'"""
+        with pytest.raises(CLIError) as exc_info:
+            parse_arguments(["subtract", "5", "a"])
+        assert exc_info.value.message == "Invalid numeric input"
+
+    def test_parse_with_floats(self):
+        """Verify: parse_arguments handles float string inputs"""
+        command, num1, num2 = parse_arguments(["multiply", "2.5", "4.0"])
+        assert command == "multiply"
+        assert num1 == 2.5
+        assert num2 == 4.0
+
+    def test_parse_with_negative_numbers(self):
+        """Verify: parse_arguments handles negative number strings"""
+        command, num1, num2 = parse_arguments(["subtract", "-5", "10"])
+        assert command == "subtract"
+        assert num1 == -5.0
+        assert num2 == 10.0
+
+    def test_parse_all_valid_commands(self):
+        """Verify: parse_arguments accepts all four valid commands"""
+        for cmd in ["add", "subtract", "multiply", "divide"]:
+            command, num1, num2 = parse_arguments([cmd, "1", "2"])
+            assert command == cmd
+
+
+class TestExecuteOperation:
+    """Tests for the execute_operation() function."""
+
+    def test_execute_add(self):
+        """Verify: execute_operation('add', 2.0, 3.0) returns 5.0"""
+        result = execute_operation("add", 2.0, 3.0)
+        assert result == 5.0
+
+    def test_execute_subtract(self):
+        """Verify: execute_operation('subtract', 10.0, 3.0) returns 7.0"""
+        result = execute_operation("subtract", 10.0, 3.0)
+        assert result == 7.0
+
+    def test_execute_multiply(self):
+        """Verify: execute_operation('multiply', 6.0, 7.0) returns 42.0"""
+        result = execute_operation("multiply", 6.0, 7.0)
+        assert result == 42.0
+
+    def test_execute_divide(self):
+        """Verify: execute_operation('divide', 10.0, 2.0) returns 5.0"""
+        result = execute_operation("divide", 10.0, 2.0)
+        assert result == 5.0
+
+    def test_execute_divide_by_zero(self):
+        """Verify: execute_operation('divide', 10.0, 0.0) raises DivisionByZeroError"""
+        with pytest.raises(DivisionByZeroError):
+            execute_operation("divide", 10.0, 0.0)
+
+
+class TestFormatOutput:
+    """Tests for the format_output() function."""
+
+    def test_format_output_integer(self):
+        """Verify: format_output(5.0) returns '5.0' (str representation)"""
+        result = format_output(5.0)
+        assert result == "5.0"
+
+    def test_format_output_float(self):
+        """Verify: format_output(3.3333333) returns string representation"""
+        result = format_output(3.3333333)
+        assert isinstance(result, str)
+        # Verify it's a valid string representation of the float
+        assert float(result) == pytest.approx(3.3333333, rel=1e-6)
