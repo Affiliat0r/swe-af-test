@@ -248,3 +248,99 @@ class TestFormatOutput:
         assert isinstance(result, str)
         # Verify it's a valid string representation of the float
         assert float(result) == pytest.approx(3.3333333, rel=1e-6)
+
+
+# ============================================================================
+# End-to-End Tests: CLI execution via subprocess
+# ============================================================================
+
+import subprocess
+import sys
+
+
+class TestE2ESuccess:
+    """End-to-end tests for successful operations via subprocess."""
+
+    def test_e2e_add(self):
+        """Verify: python -m calculator add 2 3 outputs '5.0' or '5' with exit 0"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "add", "2", "3"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "5" in result.stdout
+
+    def test_e2e_subtract(self):
+        """Verify: python -m calculator subtract 10 3 outputs '7.0' or '7' with exit 0"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "subtract", "10", "3"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "7" in result.stdout
+
+    def test_e2e_multiply(self):
+        """Verify: python -m calculator multiply 6 7 outputs '42.0' or '42' with exit 0"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "multiply", "6", "7"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "42" in result.stdout
+
+    def test_e2e_divide(self):
+        """Verify: python -m calculator divide 10 2 outputs '5.0' or '5' with exit 0"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "divide", "10", "2"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 0
+        assert "5" in result.stdout
+
+
+class TestE2EErrors:
+    """End-to-end tests for error cases via subprocess."""
+
+    def test_e2e_missing_args(self):
+        """Verify: python -m calculator add exits 1 with 'Missing required arguments' in stderr"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "add"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1
+        assert "Missing required arguments" in result.stderr
+
+    def test_e2e_invalid_input(self):
+        """Verify: python -m calculator subtract 5 a exits 1 with 'Invalid numeric input' in stderr"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "subtract", "5", "a"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1
+        assert "Invalid numeric input" in result.stderr
+
+    def test_e2e_divide_by_zero(self):
+        """Verify: python -m calculator divide 10 0 exits 1 with 'Cannot divide by zero' in stderr"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "divide", "10", "0"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1
+        assert "Cannot divide by zero" in result.stderr
+
+    def test_e2e_unknown_command(self):
+        """Verify: python -m calculator unknown 5 3 exits 1 with 'Unknown command' in stderr"""
+        result = subprocess.run(
+            [sys.executable, "-m", "calculator", "unknown", "5", "3"],
+            capture_output=True,
+            text=True,
+        )
+        assert result.returncode == 1
+        assert "Unknown command" in result.stderr
